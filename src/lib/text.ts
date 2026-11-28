@@ -1,13 +1,15 @@
 import { randomBytes } from "node:crypto";
 
 export function slugify(input: string): string {
-  return input
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40) || "loja";
+  return (
+    input
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "loja"
+  );
 }
 
 /** Remove acentos e qualquer caractere fora do ASCII imprimível (a AbacatePay recusa emoji na descrição). */
@@ -35,9 +37,9 @@ const EMOJI_RULES: Array<[RegExp, string]> = [
   [/bolo|torta|fatia/i, "🍰"],
   [/cookie|biscoit/i, "🍪"],
   [/pudim|doce de leite|beijinho|cocada|doce/i, "🍮"],
-  [/marmit|almo[cç]o|prato|feijoada|executivo/i, "🍱"],
+  [/marmit|almo[cç]o|prato|feijoada|executivo|quentinha/i, "🍱"],
   [/coxinha|salgad|pastel|empada|esfiha|kibe|quibe/i, "🥟"],
-  [/p[aã]o|bolo de milho|broa/i, "🍞"],
+  [/p[aã]o|broa/i, "🍞"],
   [/caf[eé]/i, "☕"],
   [/suco|refri|bebida|[aá]gua|limonada/i, "🥤"],
   [/pizza/i, "🍕"],

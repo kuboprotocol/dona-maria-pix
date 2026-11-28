@@ -20,18 +20,17 @@ async function createDb(): Promise<Db> {
     const sql = postgres(url, {
       max: 5,
       idle_timeout: 30,
-      ssl: /sslmode=require|railway\.app|rlwy\.net/.test(url) ? "require" : undefined,
+      ssl: /sslmode=require/.test(url) ? "require" : undefined,
       onnotice: () => {},
     });
-    const db: Db = {
+    await sql.unsafe(SCHEMA_SQL);
+    return {
       kind: "postgres",
       async query<T>(text: string, params: unknown[] = []) {
         const rows = await sql.unsafe(text, params as never[]);
         return rows as unknown as T[];
       },
     };
-    await sql.unsafe(SCHEMA_SQL);
-    return db;
   }
   const { PGlite } = await import("@electric-sql/pglite");
   const pg = process.env.PGLITE_DIR ? new PGlite(process.env.PGLITE_DIR) : new PGlite();
@@ -53,9 +52,4 @@ export function getDb(): Promise<Db> {
     });
   }
   return g.__donaMariaDb;
-}
-
-/** Só para testes: troca a instância global. */
-export function __resetDbForTests() {
-  g.__donaMariaDb = undefined;
 }

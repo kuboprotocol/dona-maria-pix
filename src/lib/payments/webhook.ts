@@ -25,6 +25,7 @@ export function verifySignature(rawBody: string, signature: string | null | unde
 
 export type WebhookCheck = { ok: true } | { ok: false; status: 401 | 503; reason: string };
 
+/** Confere as duas provas que a AbacatePay manda: o secret (origem) e a assinatura HMAC (integridade). */
 export function verifyWebhook(args: {
   rawBody: string;
   expectedSecret: string | undefined;
@@ -41,7 +42,7 @@ export function verifyWebhook(args: {
   return { ok: true };
 }
 
-/** Formato (parcial) do evento transparent.* da API v2. */
+/** Formato (parcial) dos eventos transparent.* da API v2. */
 export interface TransparentEvent {
   id: string;
   event: string;
@@ -62,7 +63,9 @@ export interface TransparentEvent {
 export function parseEvent(raw: string): TransparentEvent | null {
   try {
     const j = JSON.parse(raw) as TransparentEvent;
-    if (!j || typeof j.id !== "string" || typeof j.event !== "string" || typeof j.data !== "object") return null;
+    if (!j || typeof j.id !== "string" || typeof j.event !== "string" || typeof j.data !== "object" || !j.data) {
+      return null;
+    }
     return j;
   } catch {
     return null;

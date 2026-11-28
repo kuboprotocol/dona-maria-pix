@@ -4,7 +4,8 @@
  *   POST /v2/transparents/create            -> cria a cobrança Pix (brCode + brCodeBase64)
  *   GET  /v2/transparents/check?id=...      -> status da cobrança
  *   POST /v2/transparents/simulate-payment  -> só no Modo Teste: marca como paga e dispara o webhook
- *   POST /v2/webhooks/create                -> registra a URL do webhook (script scripts/registrar-webhook.mjs)
+ *   POST /v2/webhooks/create                -> registra a URL do webhook (scripts/registrar-webhook.mjs)
+ * Autenticação: Authorization: Bearer <chave>. Valores em centavos. Resposta: { data, success, error }.
  */
 
 export const ABACATEPAY_BASE_URL = "https://api.abacatepay.com/v2";
@@ -31,7 +32,10 @@ export interface AbacatePixCharge {
 }
 
 export class AbacatePayError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
     super(message);
     this.name = "AbacatePayError";
   }
@@ -97,7 +101,10 @@ export class AbacatePayClient {
   }
 
   checkPix(id: string) {
-    return this.request<{ id: string; status: string; expiresAt?: string }>("GET", `/transparents/check?id=${encodeURIComponent(id)}`);
+    return this.request<{ id: string; status: string; expiresAt?: string }>(
+      "GET",
+      `/transparents/check?id=${encodeURIComponent(id)}`,
+    );
   }
 
   simulatePayment(id: string) {

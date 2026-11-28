@@ -26,4 +26,4 @@ export function parseBRLToCents(input: string): number | null {
 }
 
 export const MIN_PIX_CENTS = 100; // mínimo da AbacatePay: R$ 1,00
-export const MAX_PRICE_CENTS = 1_000_000; // R$ 10.000,00 por item, trava de segurança da demo
+export const MAX_PRICE_CENTS = 1_000_000; // R$ 10.000,00 — trava de segurança da demo

@@ -1,8 +1,9 @@
+import { timingSafeEqual } from "node:crypto";
 import { getDb } from "./db";
 import { emojiFor, newId, slugify } from "./text";
 import type { Order, OrderItem, OrderStatus, Product, Store } from "./types";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v == null ? null : String(v));
@@ -73,7 +74,7 @@ export async function createStore(input: NewStoreInput): Promise<{ store: Store;
   const db = await getDb();
   const base = input.slug ?? slugify(input.name);
   let slug = base;
-  for (let i = 2; i < 50; i++) {
+  for (let i = 2; i < 200; i++) {
     const exists = await db.query("SELECT 1 FROM stores WHERE slug = $1", [slug]);
     if (exists.length === 0) break;
     slug = `${base}-${i}`;
@@ -109,26 +110,34 @@ export async function getStoreById(id: string): Promise<Store | null> {
   return rows[0] ? toStore(rows[0]) : null;
 }
 
-/** Confere a chave de dona da loja (lojas de demonstração ficam abertas para o júri). */
+/** Confere a chave de dona da loja. Lojas de demonstração ficam abertas para o júri testar. */
 export async function isStoreOwner(slug: string, key: string | undefined | null): Promise<boolean> {
   const db = await getDb();
   const rows = await db.query<Row>("SELECT owner_key, is_demo FROM stores WHERE slug = $1", [slug]);
   if (!rows[0]) return false;
   if (rows[0].is_demo) return true;
   if (!key) return false;
-  const { timingSafeEqual } = await import("node:crypto");
   const a = Buffer.from(String(rows[0].owner_key));
   const b = Buffer.from(key);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function updateStore(storeId: string, patch: Partial<Pick<Store, "name" | "description" | "whatsapp" | "category">>) {
+export async function updateStore(
+  storeId: string,
+  patch: Partial<Pick<Store, "name" | "description" | "whatsapp" | "category">>,
+) {
   const db = await getDb();
   const cur = await getStoreById(storeId);
   if (!cur) return null;
   const rows = await db.query<Row>(
     "UPDATE stores SET name=$2, description=$3, whatsapp=$4, category=$5 WHERE id=$1 RETURNING *",
-    [storeId, patch.name ?? cur.name, patch.description ?? cur.description, patch.whatsapp ?? cur.whatsapp, patch.category ?? cur.category],
+    [
+      storeId,
+      patch.name ?? cur.name,
+      patch.description ?? cur.description,
+      patch.whatsapp ?? cur.whatsapp,
+      patch.category ?? cur.category,
+    ],
   );
   return toStore(rows[0]);
 }
@@ -153,14 +162,23 @@ export async function addProduct(storeId: string, p: { name: string; priceCents:
   return toProduct(rows[0]);
 }
 
-export async function updateProduct(productId: string, patch: { priceCents?: number; description?: string | null; name?: string; active?: boolean }) {
+export async function updateProduct(
+  productId: string,
+  patch: { priceCents?: number | null; description?: string | null; name?: string; active?: boolean },
+) {
   const db = await getDb();
   const rows = await db.query<Row>("SELECT * FROM products WHERE id=$1", [productId]);
   if (!rows[0]) return null;
   const cur = toProduct(rows[0]);
   const out = await db.query<Row>(
     "UPDATE products SET name=$2, description=$3, price_cents=$4, active=$5 WHERE id=$1 RETURNING *",
-    [productId, patch.name ?? cur.name, patch.description ?? cur.description, patch.priceCents ?? cur.priceCents, patch.active ?? cur.active],
+    [
+      productId,
+      patch.name ?? cur.name,
+      patch.description ?? cur.description,
+      patch.priceCents ?? cur.priceCents,
+      patch.active ?? cur.active,
+    ],
   );
   return toProduct(out[0]);
 }
@@ -225,19 +243,23 @@ export async function getOrderByCharge(chargeId: string): Promise<Order | null> 
 
 export async function listOrders(storeId: string, limit = 50): Promise<Order[]> {
   const db = await getDb();
-  const rows = await db.query<Row>("SELECT * FROM orders WHERE store_id=$1 ORDER BY created_at DESC LIMIT $2", [storeId, limit]);
+  const rows = await db.query<Row>(
+    "SELECT * FROM orders WHERE store_id=$1 ORDER BY created_at DESC LIMIT $2",
+    [storeId, limit],
+  );
   return rows.map(toOrder);
 }
 
-/** Atualiza o status uma única vez (PENDING -> PAID etc.). Retorna true se mudou. */
+/** Muda o status uma única vez (só a partir de PENDING, ou PAID -> REFUNDED). Retorna true se mudou. */
 export async function setOrderStatus(orderId: string, status: OrderStatus, extra: { receiptUrl?: string | null } = {}) {
   const db = await getDb();
+  const from = status === "REFUNDED" ? ["PENDING", "PAID"] : ["PENDING"];
   const rows = await db.query<Row>(
-    `UPDATE orders SET status=$2,
-       paid_at = CASE WHEN $2 = 'PAID' THEN NOW() ELSE paid_at END,
-       receipt_url = COALESCE($3, receipt_url)
-     WHERE id=$1 AND status <> $2 AND status IN ('PENDING','PAID') RETURNING id`,
-    [orderId, status, extra.receiptUrl ?? null],
+    `UPDATE orders SET status = $2::text,
+       paid_at = CASE WHEN $2::text = 'PAID' THEN NOW() ELSE paid_at END,
+       receipt_url = COALESCE($3::text, receipt_url)
+     WHERE id = $1 AND status = ANY($4::text[]) RETURNING id`,
+    [orderId, status, extra.receiptUrl ?? null, from],
   );
   return rows.length > 0;
 }
@@ -258,7 +280,9 @@ export async function salesSummary(storeId: string): Promise<SalesSummary> {
        COALESCE(SUM(total_cents) FILTER (WHERE status='PAID'),0)::int AS paid_cents,
        COUNT(*) FILTER (WHERE status='PENDING')::int AS pending_count,
        COALESCE(SUM(total_cents) FILTER (WHERE status='PENDING'),0)::int AS pending_cents,
-       COALESCE(SUM(total_cents) FILTER (WHERE status='PAID' AND paid_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'),0)::int AS today_paid_cents
+       COALESCE(SUM(total_cents) FILTER (
+         WHERE status='PAID' AND (paid_at AT TIME ZONE 'America/Sao_Paulo')::date = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+       ),0)::int AS today_paid_cents
      FROM orders WHERE store_id=$1`,
     [storeId],
   );
@@ -274,7 +298,7 @@ export async function salesSummary(storeId: string): Promise<SalesSummary> {
 
 /* --------------------------- Webhooks --------------------------- */
 
-/** Registra o evento; retorna false se ele já tinha sido processado (idempotência). */
+/** Registra o evento; retorna false se ele já tinha chegado antes (idempotência). */
 export async function recordWebhookEvent(id: string, event: string, source: string, payload: unknown): Promise<boolean> {
   const db = await getDb();
   const rows = await db.query<Row>(
@@ -288,14 +312,21 @@ export async function recordWebhookEvent(id: string, event: string, source: stri
 
 export async function addChatMessage(storeId: string, role: "user" | "assistant", content: string) {
   const db = await getDb();
-  await db.query("INSERT INTO chat_messages (id, store_id, role, content) VALUES ($1,$2,$3,$4)", [newId("msg"), storeId, role, content.slice(0, 4000)]);
+  await db.query("INSERT INTO chat_messages (id, store_id, role, content) VALUES ($1,$2,$3,$4)", [
+    newId("msg"),
+    storeId,
+    role,
+    content.slice(0, 4000),
+  ]);
 }
 
 export async function listChatMessages(storeId: string, limit = 40) {
   const db = await getDb();
   const rows = await db.query<Row>(
-    "SELECT role, content, created_at FROM (SELECT * FROM chat_messages WHERE store_id=$1 ORDER BY created_at DESC LIMIT $2) t ORDER BY created_at",
+    `SELECT role, content, created_at FROM (
+       SELECT * FROM chat_messages WHERE store_id=$1 ORDER BY created_at DESC LIMIT $2
+     ) t ORDER BY created_at`,
     [storeId, limit],
   );
-  return rows.map((r) => ({ role: r.role as "user" | "assistant", content: String(r.content), createdAt: iso(r.created_at)! }));
+  return rows.map((r) => ({ role: r.role as "user" | "assistant", content: String(r.content) }));
 }

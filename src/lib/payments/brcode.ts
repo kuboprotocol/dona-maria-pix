@@ -54,7 +54,7 @@ export function buildBrCode(i: BrCodeInput): string {
   return payload + crc16(payload);
 }
 
-/** Confere o CRC de um BR Code (útil nos testes e para validar o que a API devolve). */
+/** Confere o CRC de um BR Code (usado nos testes e para validar o que a API devolve). */
 export function isValidBrCode(code: string): boolean {
   if (code.length < 8 || !code.startsWith("000201")) return false;
   const body = code.slice(0, -4);

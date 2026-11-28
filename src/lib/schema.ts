@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS products (
   price_cents INTEGER NOT NULL CHECK (price_cents > 0),
   emoji TEXT,
   active BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS products_store_idx ON products(store_id);
 
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS orders (
   receipt_url TEXT,
   expires_at TIMESTAMPTZ,
   paid_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS orders_store_idx ON orders(store_id, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS orders_charge_idx ON orders(provider_charge_id) WHERE provider_charge_id IS NOT NULL;
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
   role TEXT NOT NULL,
   content TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
 CREATE INDEX IF NOT EXISTS chat_store_idx ON chat_messages(store_id, created_at);
 `;
