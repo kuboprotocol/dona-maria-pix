@@ -1,0 +1,45 @@
+{
+  "voz": "pt-BR-FranciscaNeural",
+  "cenas": [
+    {
+      "id": "s1-problema",
+      "tela": "Landing (/)",
+      "fala": "Essa é a Dona Maria. Ela faz brigadeiro, bolo de pote e marmita, vende pelo WhatsApp e anota no caderno quem já pagou o Pix. Montar uma loja online, pra ela, parece coisa de outro mundo. O Dona Maria Pix resolve isso com uma conversa."
+    },
+    {
+      "id": "s2-conversa",
+      "tela": "/painel: Dona Maria escreve e o agente cria a loja",
+      "fala": "Ela só escreve do jeito dela: sou a Maria, vendo brigadeiro a três e cinquenta, bolo de pote por doze e marmita por vinte e dois. O agente de inteligência artificial entende, cria a loja e o catálogo com preço e descrição, e já devolve o link para mandar no WhatsApp."
+    },
+    {
+      "id": "s3-painel",
+      "tela": "/painel/[slug]: catálogo e recebimentos",
+      "fala": "No painel, ela vê o catálogo e quanto recebeu. A IA só propõe ações num formato validado. Quem executa é o nosso código, que confere preço e dados antes de gravar qualquer coisa."
+    },
+    {
+      "id": "s4-loja",
+      "tela": "/loja/[slug]: cliente monta o carrinho",
+      "fala": "Do outro lado, a cliente abre o link, escolhe três brigadeiros e um bolo de pote, coloca o nome e toca em pagar com Pix. O total é sempre recalculado no servidor."
+    },
+    {
+      "id": "s5-pix",
+      "tela": "/pedido/[id]: QR Code e copia-e-cola",
+      "fala": "Na hora, sai a cobrança Pix pelo checkout transparente da API da AbacatePay, com QR Code e copia e cola. Nesta demonstração, sem a chave de testes, o modo simulado aparece sinalizado na tela."
+    },
+    {
+      "id": "s6-pago",
+      "tela": "/pedido/[id]: pagamento confirmado",
+      "fala": "Quando o pagamento cai, o webhook confirma. O sistema confere o segredo e a assinatura do webhook, ignora evento repetido e checa o valor. Pedido pago, sem ninguém pedir comprovante."
+    },
+    {
+      "id": "s7-chat",
+      "tela": "/painel/[slug]: Pix avulso e resumo pelo chat",
+      "fala": "E pelo mesmo chat ela toca o negócio: gera um Pix de vinte e cinco reais para a Ana, muda preço, tira o que acabou e pergunta quanto já recebeu."
+    },
+    {
+      "id": "s8-fechamento",
+      "tela": "Landing (/) com o rodapé da equipe",
+      "fala": "Feito com Next.js, TypeScript, Postgres no Railway, um modelo de linguagem da Cerebras com plano B por regras em português, e a API da AbacatePay. Código aberto, licença MIT. Dona Maria Pix, do time Vertal: Laércio Borges e Erik Aguiar. Obrigado!"
+    }
+  ]
+}
