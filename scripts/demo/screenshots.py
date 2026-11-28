@@ -18,6 +18,7 @@ MSG = (
     "bolo de pote de ninho por 12 reais e marmita caseira 22 reais"
 )
 ARGS = ["--disable-dev-shm-usage", "--no-sandbox", "--disable-gpu", "--font-render-hinting=none"]
+PROXY = os.environ.get("DEMO_PROXY")  # opcional, ex.: http://127.0.0.1:8899
 
 
 def snap(page, path):
@@ -29,8 +30,8 @@ def snap(page, path):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch(args=ARGS)
-    ctx = b.new_context(viewport={"width": 1366, "height": 860}, locale="pt-BR")
+    b = p.chromium.launch(args=ARGS, proxy={"server": PROXY} if PROXY else None)
+    ctx = b.new_context(viewport={"width": 1366, "height": 860}, locale="pt-BR", ignore_https_errors=bool(PROXY))
     pg = ctx.new_page()
     pg.goto(B + "/", wait_until="networkidle")
     time.sleep(0.8)
