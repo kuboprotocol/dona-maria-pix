@@ -1,0 +1,51 @@
+export type OrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "REFUNDED";
+
+export interface Store {
+  id: string;
+  slug: string;
+  name: string;
+  ownerName: string | null;
+  category: string | null;
+  description: string | null;
+  whatsapp: string | null;
+  isDemo: boolean;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  storeId: string;
+  name: string;
+  description: string | null;
+  priceCents: number;
+  emoji: string | null;
+  active: boolean;
+}
+
+export interface OrderItem {
+  productId: string | null;
+  name: string;
+  qty: number;
+  unitCents: number;
+}
+
+export interface Order {
+  id: string;
+  storeId: string;
+  code: string;
+  kind: "loja" | "avulsa";
+  customerName: string | null;
+  customerPhone: string | null;
+  items: OrderItem[];
+  totalCents: number;
+  status: OrderStatus;
+  provider: "abacatepay" | "simulado";
+  providerChargeId: string | null;
+  devMode: boolean;
+  brCode: string | null;
+  brCodeBase64: string | null;
+  receiptUrl: string | null;
+  expiresAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
