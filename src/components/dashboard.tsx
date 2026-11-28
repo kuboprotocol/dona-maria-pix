@@ -58,7 +58,7 @@ export function Dashboard({ slug, initial }: { slug: string; initial: PanelData 
           <Stat icon={<Wallet className="h-4 w-4" />} label="Recebido" value={brlFmt(s.paidCents)} accent testid="stat-paid" />
           <Stat icon={<Receipt className="h-4 w-4" />} label="Hoje" value={brlFmt(s.todayPaidCents)} />
           <Stat icon={<Package className="h-4 w-4" />} label="Pedidos pagos" value={String(s.paidCount)} />
-          <Stat icon={<Receipt className="h-4 w-4" />} label="Aguardando" value={`${s.pendingCount} · ${brlFmt(s.pendingCents)}`} />
+          <Stat icon={<Receipt className="h-4 w-4" />} label={`Aguardando (${s.pendingCount})`} value={brlFmt(s.pendingCents)} />
         </div>
 
         <Card className="p-4">
@@ -144,7 +144,7 @@ function Stat({ icon, label, value, accent, testid }: { icon: React.ReactNode; l
         {icon}
         {label}
       </p>
-      <p className="mt-1 truncate text-xl font-bold" data-testid={testid}>
+      <p className="mt-1 text-lg font-bold leading-tight sm:text-xl" data-testid={testid}>
         {value}
       </p>
     </Card>

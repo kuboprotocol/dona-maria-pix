@@ -1,5 +1,5 @@
 import { planWithLLM, llmConfigured } from "./llm";
-import { planWithRules, norm, HELP } from "./rules";
+import { planWithRules, norm, HELP, describeProduct } from "./rules";
 import type { Action, AgentPlan, CatalogItem } from "./schema";
 import * as repo from "../repo";
 import { formatBRL } from "../money";
@@ -21,6 +21,10 @@ export interface AgentResult {
 function publicUrl(slug: string) {
   const base = (process.env.PUBLIC_BASE_URL || "").replace(/\/$/, "");
   return `${base}/loja/${slug}`;
+}
+
+function withDescription<T extends { name: string; description?: string | null }>(p: T): T {
+  return { ...p, description: p.description?.trim() || describeProduct(p.name) };
 }
 
 function matchProduct(name: string, products: Product[]): Product | null {
@@ -67,7 +71,7 @@ export async function handleOwnerMessage(message: string, current: Store | null)
         if (store) {
           // Loja já existe: trata como inclusão de produtos.
           for (const prod of action.products) {
-            if (!matchProduct(prod.name, products)) products.push(await repo.addProduct(store.id, prod));
+            if (!matchProduct(prod.name, products)) products.push(await repo.addProduct(store.id, withDescription(prod)));
           }
           break;
         }
@@ -80,7 +84,7 @@ export async function handleOwnerMessage(message: string, current: Store | null)
         store = created.store;
         ownerKey = created.ownerKey;
         createdStore = true;
-        for (const prod of action.products) products.push(await repo.addProduct(store.id, prod));
+        for (const prod of action.products) products.push(await repo.addProduct(store.id, withDescription(prod)));
         lines.push(
           `Prontinho! Criei a loja **${store.name}** com ${products.length} ${products.length === 1 ? "produto" : "produtos"}:`,
           ...products.map((x) => `• ${x.emoji ?? ""} ${x.name} — ${formatBRL(x.priceCents)}`),
@@ -98,7 +102,7 @@ export async function handleOwnerMessage(message: string, current: Store | null)
             const up = await repo.updateProduct(exists.id, { priceCents: prod.priceCents, active: true });
             if (up) added.push(up);
           } else {
-            const np = await repo.addProduct(store.id, prod);
+            const np = await repo.addProduct(store.id, withDescription(prod));
             products.push(np);
             added.push(np);
           }

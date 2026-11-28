@@ -47,7 +47,7 @@ with sync_playwright() as p:
     slug = pg.url.rstrip("/").split("/")[-1]
     pg.wait_for_load_state("networkidle")
     time.sleep(0.8)
-    pg.click("text=Catálogo")
+    pg.click("button:has-text('Catálogo (')")
     time.sleep(0.5)
     snap(pg, f"{OUT}/03-painel-catalogo.png")
 
@@ -75,7 +75,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Enter")
     pg.wait_for_selector("text=Gerei um Pix", timeout=30000)
     time.sleep(4.5)
-    pg.click("text=Pedidos")
+    pg.click("button:has-text('Pedidos (')")
     time.sleep(0.5)
     snap(pg, f"{OUT}/07-painel-pedidos-pix-avulso.png")
     print("loja criada:", slug)
