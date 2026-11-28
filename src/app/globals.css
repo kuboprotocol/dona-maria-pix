@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 252 40% 4%;
+  --foreground: 250 30% 96%;
+  --card: 252 30% 8%;
+  --card-foreground: 250 30% 96%;
+  --muted: 252 20% 14%;
+  --muted-foreground: 250 12% 66%;
+  --primary: 268 92% 64%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 290 90% 62%;
+  --accent-foreground: 0 0% 100%;
+  --border: 252 20% 18%;
+  --input: 252 20% 18%;
+  --ring: 268 92% 64%;
+  --success: 152 70% 50%;
+  --warning: 38 92% 55%;
+  --radius: 1rem;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html,
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: Inter, "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-image:
+    radial-gradient(60rem 40rem at 10% -10%, hsl(268 92% 64% / 0.22), transparent 60%),
+    radial-gradient(50rem 30rem at 100% 0%, hsl(290 90% 62% / 0.14), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, hsl(230 90% 60% / 0.1), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.text-gradient {
+  background: linear-gradient(90deg, #c4b5fd, #a855f7 40%, #e879f9 80%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.12);
+  border-radius: 99px;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-pop {
+  animation: pop 0.25s ease-out both;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 hsl(152 70% 50% / 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 18px hsl(152 70% 50% / 0);
+  }
+}
+.paid-pulse {
+  animation: pulse-ring 1.4s ease-out 3;
+}
