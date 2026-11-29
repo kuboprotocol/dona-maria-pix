@@ -1,4 +1,4 @@
-/** Utilitários de dinheiro. Todo valor interno é inteiro em centavos (igual à AbacatePay). */
+/** Utilitários de dinheiro. Todo valor interno é inteiro em centavos (igual à API da Maria Pay). */
 
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -25,5 +25,5 @@ export function parseBRLToCents(input: string): number | null {
   return Math.round(value * 100);
 }
 
-export const MIN_PIX_CENTS = 100; // mínimo da AbacatePay: R$ 1,00
+export const MIN_PIX_CENTS = 100; // mínimo do Pix na Maria Pay: R$ 1,00
 export const MAX_PRICE_CENTS = 1_000_000; // R$ 10.000,00 — trava de segurança da demo

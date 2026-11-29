@@ -44,6 +44,9 @@ CREATE TABLE IF NOT EXISTS orders (
   paid_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'PIX';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS boleto_line TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS boleto_url TEXT;
 CREATE INDEX IF NOT EXISTS orders_store_idx ON orders(store_id, created_at DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS orders_charge_idx ON orders(provider_charge_id) WHERE provider_charge_id IS NOT NULL;
 

@@ -1,3 +1,4 @@
+export type PaymentMethod = "PIX" | "BOLETO";
 export type OrderStatus = "PENDING" | "PAID" | "EXPIRED" | "CANCELLED" | "REFUNDED";
 
 export interface Store {
@@ -39,12 +40,17 @@ export interface Order {
   items: OrderItem[];
   totalCents: number;
   status: OrderStatus;
-  provider: "abacatepay" | "simulado";
+  /** "abacatepay" só aparece em pedidos antigos, de antes da troca para a Maria Pay. */
+  provider: "mariapay" | "abacatepay" | "simulado";
+  paymentMethod: PaymentMethod;
   providerChargeId: string | null;
   devMode: boolean;
   brCode: string | null;
   brCodeBase64: string | null;
   receiptUrl: string | null;
+  /** Só boleto: linha digitável e página do boleto na Maria Pay. */
+  boletoLine: string | null;
+  boletoUrl: string | null;
   expiresAt: string | null;
   paidAt: string | null;
   createdAt: string;

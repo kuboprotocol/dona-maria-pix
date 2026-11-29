@@ -6,9 +6,9 @@ import { clientIp, rateLimit } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 
-/** "Simular pagamento": existe só no Modo Teste da AbacatePay ou no modo simulado (nunca em produção). */
+/** "Simular pagamento": existe só com a chave de teste da Maria Pay ou no modo simulado (nunca em produção). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (paymentMode() === "abacatepay-producao") {
+  if (paymentMode() === "mariapay-producao") {
     return NextResponse.json({ error: "Simulação desativada em produção." }, { status: 403 });
   }
   if (!rateLimit(`sim:${clientIp(req)}`, 20)) return NextResponse.json({ error: "Calma! Tente em um minuto." }, { status: 429 });

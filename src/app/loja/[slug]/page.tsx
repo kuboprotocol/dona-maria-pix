@@ -34,7 +34,7 @@ export default async function Loja({ params }: { params: Promise<{ slug: string 
           <p className="mt-2 text-sm text-muted-foreground">Escolha, informe seu nome e pague com Pix. A confirmação é automática.</p>
         </div>
         {products.length ? (
-          <Storefront slug={slug} products={products} />
+          <Storefront slug={slug} products={products} boleto={runtimeModes().payments !== "simulado"} />
         ) : (
           <p className="text-muted-foreground">Esta loja ainda não tem produtos.</p>
         )}

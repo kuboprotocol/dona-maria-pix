@@ -8,11 +8,13 @@ import { Card, Input } from "@/components/ui/card";
 import { brlFmt } from "@/lib/utils";
 import type { PublicProduct } from "@/lib/public";
 
-export function Storefront({ slug, products }: { slug: string; products: PublicProduct[] }) {
+export function Storefront({ slug, products, boleto = false }: { slug: string; products: PublicProduct[]; boleto?: boolean }) {
   const router = useRouter();
   const [cart, setCart] = useState<Record<string, number>>({});
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [method, setMethod] = useState<"PIX" | "BOLETO">("PIX");
+  const [taxId, setTaxId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +39,8 @@ export function Storefront({ slug, products }: { slug: string; products: PublicP
         slug,
         customerName: name,
         customerPhone: phone || null,
+        paymentMethod: method,
+        taxId: method === "BOLETO" ? taxId : null,
         items: Object.entries(cart).map(([productId, qty]) => ({ productId, qty })),
       }),
     });
@@ -114,9 +118,36 @@ export function Storefront({ slug, products }: { slug: string; products: PublicP
         </div>
         <Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} data-testid="customer-name" />
         <Input placeholder="WhatsApp (opcional)" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
-        <Button className="w-full" size="lg" disabled={!count || name.trim().length < 2 || busy} onClick={checkout} data-testid="checkout">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Pagar com Pix
+        {boleto && (
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
+            {(["PIX", "BOLETO"] as const).map((m) => (
+              <Button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={method === m}
+                variant={method === m ? "default" : "outline"}
+                onClick={() => setMethod(m)}
+                data-testid={`method-${m.toLowerCase()}`}
+              >
+                {m === "PIX" ? "Pix" : "Boleto"}
+              </Button>
+            ))}
+          </div>
+        )}
+        {method === "BOLETO" && (
+          <Input placeholder="CPF ou CNPJ (para o boleto)" value={taxId} onChange={(e) => setTaxId(e.target.value)} inputMode="numeric" data-testid="tax-id" />
+        )}
+        <Button
+          className="w-full"
+          size="lg"
+          disabled={!count || name.trim().length < 2 || busy || (method === "BOLETO" && taxId.replace(/\D/g, "").length < 11)}
+          onClick={checkout}
+          data-testid="checkout"
+        >
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />} {method === "BOLETO" ? "Gerar boleto" : "Pagar com Pix"}
         </Button>
+        <p className="text-center text-[11px] text-muted-foreground">Pagamento via Maria Pay</p>
         {error && <p className="text-xs text-red-300">{error}</p>}
       </Card>
     </div>

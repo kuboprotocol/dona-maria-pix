@@ -1,6 +1,6 @@
 /**
  * Gerador de BR Code (padrão EMV® QRCPS do Banco Central) usado SÓ no modo simulado.
- * Em modo real o BR Code vem pronto da AbacatePay (campo `brCode`).
+ * Em modo real o BR Code vem pronto da Maria Pay (campo `brCode`).
  */
 
 function tlv(id: string, value: string): string {

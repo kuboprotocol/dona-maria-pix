@@ -48,6 +48,9 @@ function toOrder(r: Row): Order {
     status: r.status as OrderStatus,
     provider: r.provider,
     providerChargeId: r.provider_charge_id ?? null,
+    paymentMethod: r.payment_method === "BOLETO" ? "BOLETO" : "PIX",
+    boletoLine: r.boleto_line ?? null,
+    boletoUrl: r.boleto_url ?? null,
     devMode: Boolean(r.dev_mode),
     brCode: r.br_code ?? null,
     brCodeBase64: r.br_code_base64 ?? null,
@@ -193,6 +196,7 @@ export interface NewOrderInput {
   items: OrderItem[];
   totalCents: number;
   provider: Order["provider"];
+  paymentMethod?: Order["paymentMethod"];
 }
 
 export async function createOrder(input: NewOrderInput): Promise<Order> {
@@ -200,8 +204,8 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
   const count = await db.query<Row>("SELECT COUNT(*)::int AS n FROM orders WHERE store_id=$1", [input.storeId]);
   const code = String(1000 + Number(count[0]?.n ?? 0) + 1);
   const rows = await db.query<Row>(
-    `INSERT INTO orders (id, store_id, code, kind, customer_name, customer_phone, items, total_cents, provider)
-     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9) RETURNING *`,
+    `INSERT INTO orders (id, store_id, code, kind, customer_name, customer_phone, items, total_cents, provider, payment_method)
+     VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10) RETURNING *`,
     [
       newId("ped"),
       input.storeId,
@@ -212,6 +216,7 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
       JSON.stringify(input.items),
       input.totalCents,
       input.provider,
+      input.paymentMethod ?? "PIX",
     ],
   );
   return toOrder(rows[0]);
@@ -219,12 +224,21 @@ export async function createOrder(input: NewOrderInput): Promise<Order> {
 
 export async function attachCharge(
   orderId: string,
-  c: { chargeId: string; brCode: string; brCodeBase64: string; expiresAt: string | null; devMode: boolean },
+  c: {
+    chargeId: string;
+    brCode: string;
+    brCodeBase64: string;
+    expiresAt: string | null;
+    devMode: boolean;
+    boletoLine?: string | null;
+    boletoUrl?: string | null;
+  },
 ) {
   const db = await getDb();
   const rows = await db.query<Row>(
-    `UPDATE orders SET provider_charge_id=$2, br_code=$3, br_code_base64=$4, expires_at=$5, dev_mode=$6 WHERE id=$1 RETURNING *`,
-    [orderId, c.chargeId, c.brCode, c.brCodeBase64, c.expiresAt, c.devMode],
+    `UPDATE orders SET provider_charge_id=$2, br_code=$3, br_code_base64=$4, expires_at=$5, dev_mode=$6, boleto_line=$7, boleto_url=$8
+     WHERE id=$1 RETURNING *`,
+    [orderId, c.chargeId, c.brCode, c.brCodeBase64, c.expiresAt, c.devMode, c.boletoLine ?? null, c.boletoUrl ?? null],
   );
   return toOrder(rows[0]);
 }

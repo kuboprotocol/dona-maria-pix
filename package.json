@@ -2,7 +2,7 @@
   "name": "dona-maria-pix",
   "version": "1.0.0",
   "private": true,
-  "description": "Agente de IA que monta a lojinha online e a cobrança Pix (AbacatePay) de um pequeno comércio a partir de uma conversa.",
+  "description": "Agente de IA que monta a lojinha online e a cobrança Pix/boleto (Maria Pay) de um pequeno comércio a partir de uma conversa.",
   "license": "MIT",
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,7 @@
     "start": "next start -p ${PORT:-3000}",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "abacate:webhook": "node scripts/registrar-webhook.mjs"
+    "mariapay:webhook": "node scripts/registrar-webhook.mjs"
   },
   "engines": {
     "node": ">=20"

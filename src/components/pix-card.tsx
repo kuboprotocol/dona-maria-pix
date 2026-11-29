@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Loader2, PartyPopper, Zap } from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, PartyPopper, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { brlFmt, cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ const STATUS: Record<string, { label: string; tone: "warning" | "success" | "mut
 /** QR Code + copia-e-cola + status ao vivo (polling) + botão de simular no Modo Teste. */
 export function PixCard({ initial, compact = false, allowSimulate = true }: { initial: PublicOrder; compact?: boolean; allowSimulate?: boolean }) {
   const [order, setOrder] = useState(initial);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"pix" | "boleto" | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,11 +33,12 @@ export function PixCard({ initial, compact = false, allowSimulate = true }: { in
     return () => clearInterval(t);
   }, [order.status, refresh]);
 
-  async function copy() {
-    if (!order.brCode) return;
-    await navigator.clipboard.writeText(order.brCode).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  async function copy(what: "pix" | "boleto") {
+    const text = what === "pix" ? order.brCode : order.boletoLine;
+    if (!text) return;
+    await navigator.clipboard.writeText(text).catch(() => {});
+    setCopied(what);
+    setTimeout(() => setCopied(null), 2000);
   }
 
   async function simulate() {
@@ -53,6 +54,7 @@ export function PixCard({ initial, compact = false, allowSimulate = true }: { in
   const st = STATUS[order.status] ?? STATUS.PENDING;
   const paid = order.status === "PAID";
   const simulated = order.provider === "simulado";
+  const boleto = order.paymentMethod === "BOLETO";
 
   return (
     <Card className={cn("animate-pop overflow-hidden", compact ? "p-4" : "p-6", paid && "border-emerald-400/40")}>
@@ -75,7 +77,7 @@ export function PixCard({ initial, compact = false, allowSimulate = true }: { in
           <PartyPopper className="h-10 w-10 text-emerald-300" />
           <p className="text-lg font-semibold text-emerald-200">Pagamento confirmado!</p>
           <p className="text-sm text-muted-foreground">
-            {simulated ? "Confirmado pelo evento simulado (mesmo formato do webhook)." : "Confirmado pelo webhook da AbacatePay."}
+            {simulated ? "Confirmado pelo evento simulado (mesmo formato do webhook)." : `${boleto ? "Boleto" : "Pix"} confirmado pelo webhook da Maria Pay.`}
           </p>
           {order.receiptUrl && (
             <a className="text-sm text-violet-300 underline" href={order.receiptUrl} target="_blank" rel="noreferrer">
@@ -94,13 +96,36 @@ export function PixCard({ initial, compact = false, allowSimulate = true }: { in
             />
           )}
           <div className="flex min-w-0 flex-col gap-3">
-            <p className="text-sm text-muted-foreground">Abra o app do banco, escolha Pix e leia o QR Code ou cole o código:</p>
+            {boleto && order.boletoLine && (
+              <>
+                <p className="text-sm text-muted-foreground">Boleto via Maria Pay. Pague pela linha digitável no app do banco ou na lotérica:</p>
+                <div className="break-all rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-xs text-violet-100/90" data-testid="boleto-line">
+                  {order.boletoLine}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" onClick={() => copy("boleto")}>
+                    {copied === "boleto" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {copied === "boleto" ? "Copiado!" : "Copiar linha digitável"}
+                  </Button>
+                  {order.boletoUrl && (
+                    <a href={order.boletoUrl} target="_blank" rel="noreferrer">
+                      <Button variant="ghost">
+                        <ExternalLink className="h-4 w-4" /> Abrir boleto
+                      </Button>
+                    </a>
+                  )}
+                </div>
+              </>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {boleto ? "Ou pague o mesmo boleto por Pix, lendo o QR Code ou colando o código:" : "Pix via Maria Pay. Abra o app do banco, escolha Pix e leia o QR Code ou cole o código:"}
+            </p>
             <div className="break-all rounded-xl border border-white/10 bg-black/40 p-3 font-mono text-[11px] leading-relaxed text-violet-100/90">
               {order.brCode}
             </div>
-            <Button variant="outline" onClick={copy}>
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              {copied ? "Copiado!" : "Copiar Pix copia-e-cola"}
+            <Button variant="outline" onClick={() => copy("pix")}>
+              {copied === "pix" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              {copied === "pix" ? "Copiado!" : "Copiar Pix copia-e-cola"}
             </Button>
             {allowSimulate && order.devMode && order.status === "PENDING" && (
               <Button onClick={simulate} disabled={simulating} data-testid="simulate">
@@ -114,8 +139,8 @@ export function PixCard({ initial, compact = false, allowSimulate = true }: { in
       )}
       {simulated && !paid && (
         <p className="mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-[11px] text-amber-200">
-          Modo simulado: este QR Code é de demonstração (chave Pix aleatória). Não pague. Com a chave do Modo Teste da AbacatePay, o
-          QR vem da API oficial.
+          Modo simulado: este QR Code é de demonstração (chave Pix aleatória). Não pague. Com a chave da Maria Pay, o
+          QR vem da API de pagamentos.
         </p>
       )}
     </Card>

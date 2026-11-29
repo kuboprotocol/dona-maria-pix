@@ -12,7 +12,7 @@ export function slugify(input: string): string {
   );
 }
 
-/** Remove acentos e qualquer caractere fora do ASCII imprimível (a AbacatePay recusa emoji na descrição). */
+/** Remove acentos e qualquer caractere fora do ASCII imprimível (a descrição da cobrança vai só em ASCII; o gateway pode recusar emoji). */
 export function toPlainAscii(input: string, max = 140): string {
   return input
     .normalize("NFD")

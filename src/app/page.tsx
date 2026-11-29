@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const STEPS = [
   { icon: MessageCircle, title: "Conta do seu jeito", text: '"Sou a Maria, vendo brigadeiro a 3 reais e bolo de pote por 12"' },
   { icon: Bot, title: "A IA monta a loja", text: "Catálogo com nome, preço e descrição, e um link público pronto pro WhatsApp." },
-  { icon: QrCode, title: "Pix na hora", text: "Cada pedido gera um Pix da AbacatePay com QR Code e copia-e-cola." },
+  { icon: QrCode, title: "Pix na hora", text: "Cada pedido gera um Pix (ou boleto) via Maria Pay, com QR Code e copia-e-cola." },
   { icon: Webhook, title: "Pago, avisado", text: "O webhook confirma o pagamento e o painel mostra quanto entrou." },
 ];
 
@@ -28,7 +28,7 @@ export default function Home() {
         </h1>
         <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
           A Dona Maria vende doces pelo WhatsApp e anota fiado no caderno. Aqui ela só conta o que vende, e um agente de IA cria o catálogo, a página
-          da loja e as cobranças Pix pela AbacatePay. O pagamento cai, o painel avisa.
+          da loja e as cobranças Pix e boleto pela Maria Pay, a nossa própria infraestrutura de pagamentos. O pagamento cai, o painel avisa.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/painel">
@@ -69,8 +69,8 @@ export default function Home() {
             <p className="text-sm text-muted-foreground">A dona do negócio só conversa. Nada de cadastro de produto campo a campo.</p>
           </div>
           <div>
-            <p className="text-3xl font-black text-gradient">Pix oficial</p>
-            <p className="text-sm text-muted-foreground">Cobrança via API v2 da AbacatePay (checkout transparente), webhook com secret + HMAC.</p>
+            <p className="text-3xl font-black text-gradient">Maria Pay</p>
+            <p className="text-sm text-muted-foreground">Pix e boleto pela Maria Pay, nossa infraestrutura de pagamentos (Pix R$ 0,99, boleto R$ 3,49, só quando pago). Webhook com secret + HMAC.</p>
           </div>
           <div>
             <p className="text-3xl font-black text-gradient">IA com trava</p>

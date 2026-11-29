@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import * as repo from "@/lib/repo";
-import { createPixForOrder, providerName } from "@/lib/payments/service";
+import { BoletoError, boletoAvailable, createBoletoForOrder, createPixForOrder, providerName } from "@/lib/payments/service";
+import { MIN_BOLETO_CENTS, validTaxId } from "@/lib/payments/mariapay";
 import { clientIp, ensureDemoStore, rateLimit } from "@/lib/server";
 import { publicOrder } from "@/lib/public";
 import { MIN_PIX_CENTS } from "@/lib/money";
@@ -12,6 +13,9 @@ const Body = z.object({
   slug: z.string().trim().min(1).max(60),
   customerName: z.string().trim().min(2).max(60),
   customerPhone: z.string().trim().max(20).optional().nullable(),
+  paymentMethod: z.enum(["PIX", "BOLETO"]).optional().default("PIX"),
+  /** CPF/CNPJ: só para boleto. Vai direto para a Maria Pay e não é guardado no banco da loja. */
+  taxId: z.string().trim().max(20).optional().nullable(),
   items: z
     .array(z.object({ productId: z.string().min(1).max(40), qty: z.number().int().min(1).max(99) }))
     .min(1)
@@ -40,6 +44,12 @@ export async function POST(req: Request) {
     total += p.priceCents * it.qty;
   }
   if (total < MIN_PIX_CENTS) return NextResponse.json({ error: "O valor mínimo do Pix é R$ 1,00." }, { status: 422 });
+  const boleto = parsed.data.paymentMethod === "BOLETO";
+  if (boleto) {
+    if (!boletoAvailable()) return NextResponse.json({ error: "Boleto indisponível agora. Pague com Pix." }, { status: 422 });
+    if (total < MIN_BOLETO_CENTS) return NextResponse.json({ error: "O valor mínimo do boleto é R$ 3,00." }, { status: 422 });
+    if (!validTaxId(parsed.data.taxId)) return NextResponse.json({ error: "Confira o CPF ou CNPJ para o boleto." }, { status: 422 });
+  }
 
   try {
     const order = await repo.createOrder({
@@ -50,11 +60,18 @@ export async function POST(req: Request) {
       items,
       totalCents: total,
       provider: providerName(),
+      paymentMethod: boleto ? "BOLETO" : "PIX",
     });
-    const withPix = await createPixForOrder(order, store);
-    return NextResponse.json(publicOrder(withPix, store), { status: 201 });
+    const withCharge = boleto
+      ? await createBoletoForOrder(order, store, { name: parsed.data.customerName, taxId: parsed.data.taxId! })
+      : await createPixForOrder(order, store);
+    return NextResponse.json(publicOrder(withCharge, store), { status: 201 });
   } catch (err) {
     console.error("[api/orders]", err);
-    return NextResponse.json({ error: "Não consegui gerar o Pix agora. Tente de novo em instantes." }, { status: 502 });
+    if (err instanceof BoletoError) return NextResponse.json({ error: err.message }, { status: 422 });
+    return NextResponse.json(
+      { error: boleto ? "Não consegui gerar o boleto agora. Tente de novo em instantes." : "Não consegui gerar o Pix agora. Tente de novo em instantes." },
+      { status: 502 },
+    );
   }
 }
