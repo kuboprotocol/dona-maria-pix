@@ -23,13 +23,13 @@
     },
     {
       "id": "s5-pix",
-      "tela": "/pedido/[id]: QR Code e copia-e-cola",
-      "fala": "Na hora, sai a cobrança Pix pelo checkout transparente da API da AbacatePay, com QR Code e copia e cola. Nesta demonstração, sem a chave de testes, o modo simulado aparece sinalizado na tela."
+      "tela": "/pedido/[id]: QR Code e copia-e-cola da AbacatePay (selo Modo Teste)",
+      "fala": "Na hora, sai a cobrança Pix gerada pela API da AbacatePay, com QR Code e copia e cola. O selo verde no topo mostra que é a API oficial, rodando em Modo Teste, o sandbox da AbacatePay."
     },
     {
       "id": "s6-pago",
-      "tela": "/pedido/[id]: pagamento confirmado",
-      "fala": "Quando o pagamento cai, o webhook confirma. O sistema confere o segredo e a assinatura do webhook, ignora evento repetido e checa o valor. Pedido pago, sem ninguém pedir comprovante."
+      "tela": "/pedido/[id]: pagamento simulado na API da AbacatePay, webhook confirma",
+      "fala": "Aqui o pagamento é simulado pela própria API de testes da AbacatePay, que dispara o webhook de verdade. O sistema confere o segredo e a assinatura, ignora evento repetido e checa o valor. Pedido pago, sem ninguém pedir comprovante."
     },
     {
       "id": "s7-chat",

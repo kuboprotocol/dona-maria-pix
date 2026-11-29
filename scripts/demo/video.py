@@ -6,7 +6,10 @@ Grava o vídeo de demonstração (até 3 min) a partir da demo no ar:
 
 Uso:  pip install playwright edge-tts && playwright install chromium
       python scripts/demo/video.py tts|record|mux <pasta-de-saida>
-Variáveis opcionais: BASE (URL da demo), DEMO_PROXY (proxy http para o navegador/TTS).
+Variáveis opcionais: BASE (URL da demo), DEMO_PROXY (proxy http para o navegador/TTS),
+                     VIDEO_NAME (nome do MP4 final).
+A demo no ar usa a AbacatePay em Modo Teste: o QR vem da API e "Simular pagamento" chama o
+simulate-payment da AbacatePay, que dispara o webhook real.
 """
 import asyncio
 import json
@@ -20,7 +23,7 @@ B = os.environ.get("BASE", "https://dona-maria-pix.up.railway.app")
 PROXY = os.environ.get("DEMO_PROXY")
 ROTEIRO = json.load(open(os.path.join(HERE, "roteiro.json"), encoding="utf-8"))
 MSG = (
-    "Oi! Sou a Maria, minha loja se chama Doces da Maria. Vendo brigadeiro a R$ 3,50, "
+    "Oi! Sou a Maria, minha loja se chama Doces da Dona Maria. Vendo brigadeiro a R$ 3,50, "
     "bolo de pote de ninho por 12 reais e marmita caseira 22 reais"
 )
 
@@ -113,7 +116,7 @@ def record(outdir):
 
         s = scene("s6-pago")
         pg.click("[data-testid=simulate]")
-        pg.wait_for_selector("text=Pagamento confirmado", timeout=30000)
+        pg.wait_for_selector("text=Pagamento confirmado", timeout=90000)  # webhook real da AbacatePay
         hold(s, "s6-pago")
 
         pg.goto(f"{B}/painel/{slug}", wait_until="networkidle")
@@ -155,7 +158,7 @@ def mux(outdir):
         ms = int(max(0.0, marks[cid] - start + 0.25) * 1000)
         filt.append(f"[{i}:a]adelay={ms}|{ms}[a{i}]")
     filt.append("".join(f"[a{i}]" for i in range(1, len(ids) + 1)) + f"amix=inputs={len(ids)}:normalize=0[aout]")
-    out = os.path.join(outdir, "dona-maria-pix-demo.mp4")
+    out = os.path.join(outdir, os.environ.get("VIDEO_NAME", "dona-maria-pix-demo.mp4"))
     cmd = ["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filt), "-map", "0:v", "-map", "[aout]",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-r", "30",
            "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out]
