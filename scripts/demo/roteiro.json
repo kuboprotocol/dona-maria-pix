@@ -19,17 +19,17 @@
     {
       "id": "s4-loja",
       "tela": "/loja/[slug]: cliente monta o carrinho",
-      "fala": "Do outro lado, a cliente abre o link, escolhe três brigadeiros e um bolo de pote, coloca o nome e toca em pagar com Pix. O total é sempre recalculado no servidor."
+      "fala": "Do outro lado, a cliente abre o link, escolhe três brigadeiros e um bolo de pote, coloca o nome e toca em pagar com Pix. Se preferir, dá pra pagar com boleto. O total é sempre recalculado no servidor."
     },
     {
       "id": "s5-pix",
-      "tela": "/pedido/[id]: QR Code e copia-e-cola da AbacatePay (selo Modo Teste)",
-      "fala": "Na hora, sai a cobrança Pix gerada pela API da AbacatePay, com QR Code e copia e cola. O selo verde no topo mostra que é a API oficial, rodando em Modo Teste, o sandbox da AbacatePay."
+      "tela": "/pedido/[id]: QR Code e copia-e-cola da Maria Pay (selo Modo Teste)",
+      "fala": "Na hora, sai a cobrança Pix gerada pela Maria Pay, a nossa própria infraestrutura de pagamentos, com QR Code e copia e cola. O selo verde no topo mostra que é a API de verdade, com chave de teste. A taxa é fixa: noventa e nove centavos por Pix, só quando o pagamento entra."
     },
     {
       "id": "s6-pago",
-      "tela": "/pedido/[id]: pagamento simulado na API da AbacatePay, webhook confirma",
-      "fala": "Aqui o pagamento é simulado pela própria API de testes da AbacatePay, que dispara o webhook de verdade. O sistema confere o segredo e a assinatura, ignora evento repetido e checa o valor. Pedido pago, sem ninguém pedir comprovante."
+      "tela": "/pedido/[id]: pagamento simulado na API da Maria Pay, webhook confirma",
+      "fala": "Aqui o pagamento é simulado pela API de testes da Maria Pay, que dispara o webhook de verdade. O sistema confere o segredo e a assinatura, ignora evento repetido e checa o valor. Pedido pago, sem ninguém pedir comprovante."
     },
     {
       "id": "s7-chat",
@@ -39,7 +39,7 @@
     {
       "id": "s8-fechamento",
       "tela": "Landing (/) com o rodapé da equipe",
-      "fala": "Feito com Next.js, TypeScript, Postgres no Railway, um modelo de linguagem da Cerebras com plano B por regras em português, e a API da AbacatePay. Código aberto, licença MIT. Dona Maria Pix, do time Vertal: Laércio Borges e Erik Aguiar. Obrigado!"
+      "fala": "Feito com Next.js, TypeScript, Postgres no Railway, um modelo de linguagem da Cerebras com plano B por regras em português, e a Maria Pay para Pix e boleto. Código aberto, licença MIT. Dona Maria Pix, do time Vertal: Laércio Borges e Erik Aguiar. Obrigado!"
     }
   ]
 }

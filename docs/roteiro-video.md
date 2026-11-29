@@ -1,5 +1,7 @@
 # Roteiro do vídeo — Dona Maria Pix (Hack Brasil 2026 · Time Vertal)
 
+> **29/11/2026, troca de provedor:** a demo agora cobra pela **Maria Pay** (infraestrutura de pagamentos própria do time). As falas novas estão em `scripts/demo/roteiro.json`. A tabela abaixo descreve o vídeo **v2**, que ainda mostra a AbacatePay.
+
 Versão 2 (29/11/2026): gravada contra a demo no ar com a AbacatePay em **Modo Teste** (sandbox). O QR Code vem da API da AbacatePay e o botão "Simular pagamento" chama o simulate-payment da AbacatePay, que dispara o webhook real e marca o pedido como pago. Não aparece mais o selo amarelo de Pix simulado.
 
 Duração: ~1min55s (limite do edital: 3 min). Gravação da demo real (https://dona-maria-pix.up.railway.app), 1280x720, narração em pt-BR.

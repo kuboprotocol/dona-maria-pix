@@ -8,8 +8,8 @@ Uso:  pip install playwright edge-tts && playwright install chromium
       python scripts/demo/video.py tts|record|mux <pasta-de-saida>
 Variáveis opcionais: BASE (URL da demo), DEMO_PROXY (proxy http para o navegador/TTS),
                      VIDEO_NAME (nome do MP4 final).
-A demo no ar usa a AbacatePay em Modo Teste: o QR vem da API e "Simular pagamento" chama o
-simulate-payment da AbacatePay, que dispara o webhook real.
+A demo no ar usa a Maria Pay com chave de teste: o QR vem da API e "Simular pagamento" chama o
+simulate-payment da Maria Pay, que dispara o webhook real.
 """
 import asyncio
 import json
@@ -116,7 +116,7 @@ def record(outdir):
 
         s = scene("s6-pago")
         pg.click("[data-testid=simulate]")
-        pg.wait_for_selector("text=Pagamento confirmado", timeout=90000)  # webhook real da AbacatePay
+        pg.wait_for_selector("text=Pagamento confirmado", timeout=90000)  # webhook real da Maria Pay
         hold(s, "s6-pago")
 
         pg.goto(f"{B}/painel/{slug}", wait_until="networkidle")

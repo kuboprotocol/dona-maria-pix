@@ -1,7 +1,7 @@
 # Dona Maria Pix 💜
 
 **Sua lojinha online e seu Pix, numa conversa.**
-Agente de IA que, a partir de uma conversa no estilo WhatsApp, monta o catálogo, a página pública da loja e as cobranças Pix (via **AbacatePay**) de um pequeno comércio. O webhook confirma o pagamento e o painel mostra quanto entrou.
+Agente de IA que, a partir de uma conversa no estilo WhatsApp, monta o catálogo, a página pública da loja e as cobranças **Pix e boleto via Maria Pay** (a infraestrutura de pagamentos própria do time) de um pequeno comércio. O webhook confirma o pagamento e o painel mostra quanto entrou.
 
 > Hack Brasil 2026 · Trilha **05 – Pagamentos & Finanças** · Time **Vertal**
 
@@ -27,8 +27,8 @@ A Dona Maria só **conversa**:
 e o agente:
 
 1. **Cria a loja e o catálogo** (nome, preço, descrição, emoji) e devolve um **link público** para mandar no WhatsApp.
-2. A cliente escolhe os produtos e clica em **Pagar com Pix**: o servidor recalcula o total e cria a cobrança na **API v2 da AbacatePay** (checkout transparente), com **QR Code e copia-e-cola**.
-3. O **webhook** da AbacatePay (`transparent.completed`) marca o pedido como **pago**; o painel atualiza sozinho.
+2. A cliente escolhe os produtos e paga com **Pix** (ou **boleto**, informando CPF/CNPJ): o servidor recalcula o total e cria a cobrança na **API da Maria Pay** (checkout transparente), com **QR Code e copia-e-cola** (e linha digitável no boleto).
+3. O **webhook** da Maria Pay (`transparent.completed`) marca o pedido como **pago**; o painel atualiza sozinho.
 4. Pelo mesmo chat ela continua tocando o negócio: *"muda o preço do brigadeiro para 4 reais"*, *"acabou o bolo, tira da loja"*, *"gera um Pix de 25 reais pra Joana"*, *"quanto eu já recebi?"*.
 
 | Conversa → loja criada | Painel da dona |
@@ -60,39 +60,42 @@ flowchart LR
   X --> DB[(Postgres)]
   X -->|Pix avulso| PAY
   L -->|POST /api/orders<br/>total recalculado no servidor| PAY[Serviço de pagamentos]
-  PAY -->|POST /v2/transparents/create| AB[(AbacatePay API v2)]
-  AB -->|webhook transparent.completed<br/>secret + HMAC-SHA256| W[/api/webhooks/abacatepay/]
+  PAY -->|POST /v2/transparents/create| AB[(Maria Pay API)]
+  AB -->|webhook transparent.completed<br/>secret + HMAC-SHA256| W[/api/webhooks/mariapay/]
   W -->|idempotente| DB
-  P -->|polling + GET /v2/transparents/check| PAY
+  P -->|polling + GET /v2/transparents/get| PAY
 ```
 
 **Princípio central: a IA propõe, o código decide.** O LLM nunca toca no banco nem no dinheiro. Ele só devolve um *plano* em JSON (`create_store`, `add_products`, `update_product`, `remove_product`, `update_store`, `create_charge`, `sales_summary`, `share_link`). O plano passa por um schema **zod** (tipos, limites de preço, tamanho de texto), e um executor determinístico aplica as ações. A resposta que a Dona Maria lê sobre o que foi feito é gerada pelo executor, não pelo modelo (sem "alucinação de preço").
 
 **Nunca quebra na hora H.** Se não houver chave de LLM, se o modelo demorar mais de 12 s ou responder fora do formato, o mesmo plano é produzido por um **parser de regras em português coloquial** (entende "R$ 3,50", "12 reais", "por 8", listas em linhas, "pra Joana", "acabou o bolo"...).
 
-### Integração AbacatePay (API v2)
+### Pagamentos: Maria Pay
 
-Endpoints reais usados (documentação: https://docs.abacatepay.com):
+A **Maria Pay** é a infraestrutura de pagamentos própria da Vertal Company (antes chamada SniperPay): um serviço separado, que roda fora deste repositório e que esta loja usa só pela API HTTP, como usaria qualquer gateway. Taxa fixa só quando o pagamento entra: **Pix R$ 0,99** e **boleto R$ 3,49**; sem mensalidade e sem custo por cobrança criada ou expirada. Documentação: https://sniperpay-api-production.up.railway.app/docs (a URL ainda tem o nome antigo).
+
+Rotas usadas (padrão de mercado `/v2`, checkout transparente):
 
 | Uso | Rota |
 |---|---|
 | Criar cobrança Pix (QR `brCodeBase64` + copia-e-cola `brCode`) | `POST /v2/transparents/create` com `method: "PIX"`, `amount` em centavos, `externalId` = id do pedido (idempotência), `metadata.orderId` |
-| Conferir status (plano B se o webhook atrasar) | `GET /v2/transparents/check?id=pix_char_...` |
-| Simular pagamento no Modo Teste | `POST /v2/transparents/simulate-payment?id=...` (dispara o webhook) |
-| Registrar webhook | `POST /v2/webhooks/create` (`npm run abacate:webhook`) |
-| Receber pagamento | Webhook `transparent.completed` / `transparent.refunded` em `POST /api/webhooks/abacatepay` |
+| Criar boleto (linha digitável + página do boleto + Pix do mesmo boleto) | `POST /v2/transparents/create` com `method: "BOLETO"`, `customer.name` e `customer.taxId` (CPF/CNPJ, mínimo R$ 3,00) |
+| Conferir status (plano B se o webhook atrasar) | `GET /v2/transparents/get?id=...` |
+| Simular pagamento com chave de teste | Pix: `POST /v2/transparents/simulate-payment?id=...` · boleto: `POST /v1/boletos/:id/simulate-payment` (disparam o webhook) |
+| Registrar webhook | `POST /v2/webhooks/create` (`npm run mariapay:webhook`; a Maria Pay aceita vários webhooks por loja) |
+| Receber pagamento | Webhook `transparent.completed` / `transparent.refunded` (e `charge.paid` / `charge.refunded`) em `POST /api/webhooks/mariapay` |
 
-Segurança do webhook, seguindo a página oficial de segurança:
+Segurança do webhook, seguindo a seção "Segurança dos webhooks" da documentação da Maria Pay:
 - confere o **secret** (`X-Webhook-Secret` ou `?webhookSecret=`) em **tempo constante** → prova a origem;
-- valida a **assinatura HMAC-SHA256** do **corpo bruto** (`X-Webhook-Signature`) com a chave pública da AbacatePay → prova a integridade;
+- valida a **assinatura HMAC-SHA256** do **corpo bruto** (`X-Webhook-Signature`, base64) com a chave pública publicada pela Maria Pay → prova a integridade (trocável por `MARIAPAY_WEBHOOK_PUBLIC_KEY`, sem mudar código);
 - grava cada evento em `webhook_events` (chave = id do evento) → **idempotente**, evento repetido não paga duas vezes;
 - confere se o **valor** do evento é o mesmo do pedido antes de marcar como pago.
 
-Outras travas: o total do carrinho é sempre **recalculado no servidor** a partir do catálogo; a descrição do Pix é limpa de acentos/emoji (a API recusa emoji); só chave do **Modo Teste** (`abc_dev_`) é aceita, salvo `ALLOW_PRODUCTION_PAYMENTS=true`; o botão "Simular pagamento" não existe em produção; limite de requisições por IP nas rotas do agente e de pedidos; chave de dona da loja em cookie `httpOnly`.
+Outras travas: o total do carrinho é sempre **recalculado no servidor** a partir do catálogo; a descrição da cobrança é limpa de acentos/emoji; o CPF/CNPJ do boleto é validado (dígitos verificadores), vai direto para a Maria Pay e **não é gravado** no banco da loja; só chave de **teste** (`sp_test_`, nenhum dinheiro real) é aceita, salvo `ALLOW_PRODUCTION_PAYMENTS=true`; o botão "Simular pagamento" não existe em produção; limite de requisições por IP nas rotas do agente e de pedidos; chave de dona da loja em cookie `httpOnly`.
 
 ### Modo simulado (rotulado)
 
-Sem `ABACATEPAY_API_KEY` o app entra em **modo simulado**, sempre sinalizado na interface (selo amarelo "Pix SIMULADO" e aviso no QR). Ele gera um BR Code no padrão EMV do Banco Central (com CRC16 válido e chave Pix aleatória, não registrada) e o botão "Simular pagamento" monta **o mesmo formato de evento** `transparent.completed` da AbacatePay e o passa pelo **mesmo código** do webhook. Basta colocar a chave do Modo Teste para trocar para cobranças reais da API, sem mudar nada no código.
+Sem `MARIAPAY_API_KEY` o app entra em **modo simulado**, sempre sinalizado na interface (selo amarelo "Pix SIMULADO" e aviso no QR). Ele gera um BR Code no padrão EMV do Banco Central (com CRC16 válido e chave Pix aleatória, não registrada) e o botão "Simular pagamento" monta **o mesmo formato de evento** `transparent.completed` e o passa pelo **mesmo código** do webhook. Basta colocar a chave da Maria Pay para trocar para cobranças reais da API, sem mudar nada no código. (Boleto só aparece com a Maria Pay conectada.)
 
 ### Stack
 
@@ -100,14 +103,14 @@ Sem `ABACATEPAY_API_KEY` o app entra em **modo simulado**, sempre sinalizado na 
 - **Postgres** (Railway) via `postgres`; localmente e nos testes, **PGlite** (Postgres em WASM), sem instalar nada.
 - **LLM:** qualquer API compatível com OpenAI; padrão **Cerebras `gpt-oss-120b`** (free tier), JSON mode.
 - **zod** para validar tudo que vem do LLM e das requisições; **qrcode** para o QR do modo simulado.
-- **Vitest**: 26 testes (parser pt-BR, BR Code/CRC, webhook HMAC, cliente AbacatePay com fetch falso, fluxo ponta a ponta conversa → loja → pedido → Pix → pagamento → painel).
+- **Vitest**: 36 testes (parser pt-BR, BR Code/CRC, webhook HMAC v1/v2, cliente e serviço Maria Pay com fetch falso — Pix, boleto, simular, chave de produção recusada —, fluxo ponta a ponta conversa → loja → pedido → Pix → pagamento → painel).
 
 ```
 src/
   app/                      páginas (landing, /painel, /painel/[slug], /loja/[slug], /pedido/[id]) e rotas /api
   components/               chat, painel, vitrine, cartão do Pix, ui/ (estilo shadcn)
   lib/agent/                schema (zod), llm.ts (planejador), rules.ts (parser pt-BR), index.ts (executor)
-  lib/payments/             abacatepay.ts (cliente v2), webhook.ts (secret + HMAC), service.ts, brcode.ts
+  lib/payments/             mariapay.ts (cliente Maria Pay), webhook.ts (secret + HMAC), service.ts, brcode.ts
   lib/                      db.ts (Postgres/PGlite), schema.ts (SQL), repo.ts (acesso a dados)
 tests/                      Vitest
 scripts/                    registrar-webhook.mjs, demo/screenshots.py
@@ -135,20 +138,23 @@ npm run typecheck
 npm run build && npm start
 ```
 
-### Com a AbacatePay de verdade (Modo Teste)
+### Com a Maria Pay de verdade (chave de teste)
 
-1. Crie uma chave de API no **Modo Teste** da AbacatePay (começa com `abc_dev_`) com as permissões `TRANSPARENT:CREATE`, `TRANSPARENT:READ` e `WEBHOOK:CREATE`.
-2. Defina `ABACATEPAY_API_KEY`, um `ABACATEPAY_WEBHOOK_SECRET` aleatório com 32+ caracteres e `PUBLIC_BASE_URL` (HTTPS público).
-3. Registre o webhook: `npm run abacate:webhook`.
-4. Faça um pedido: o QR vem da API; "Simular pagamento" chama `simulate-payment` e o webhook real confirma.
+1. Peça uma chave de **teste** da Maria Pay (começa com `sp_test_`) com as permissões `TRANSPARENT:CREATE`, `TRANSPARENT:READ`, `WEBHOOK:CREATE` (e `V1:ALL` para simular boleto).
+2. Defina `MARIAPAY_API_KEY`, um `MARIAPAY_WEBHOOK_SECRET` aleatório com 32+ caracteres e `PUBLIC_BASE_URL` (HTTPS público). `MARIAPAY_BASE_URL` já tem o padrão certo.
+3. Registre o webhook: `npm run mariapay:webhook`.
+4. Faça um pedido: o QR (ou o boleto) vem da API; "Simular pagamento" chama o `simulate-payment` e o webhook real confirma.
+5. Produção: trocar para a chave `sp_live_` e definir `ALLOW_PRODUCTION_PAYMENTS=true`. Nenhuma linha de código muda.
 
 ### Variáveis de ambiente
 
 | Variável | Para quê |
 |---|---|
 | `DATABASE_URL` | Postgres. Vazio = PGlite em memória (`PGLITE_DIR` para gravar em disco). |
-| `ABACATEPAY_API_KEY` | Chave do Modo Teste (`abc_dev_...`). Vazio = modo simulado. |
-| `ABACATEPAY_WEBHOOK_SECRET` | Secret do webhook (32+ caracteres). |
+| `MARIAPAY_API_KEY` | Chave da Maria Pay (`sp_test_...` na demo). Vazio = modo simulado. |
+| `MARIAPAY_BASE_URL` | API da Maria Pay (padrão `https://sniperpay-api-production.up.railway.app`). |
+| `MARIAPAY_WEBHOOK_SECRET` | Secret do webhook (32+ caracteres). |
+| `MARIAPAY_WEBHOOK_PUBLIC_KEY` | Opcional: troca a chave pública da assinatura sem deploy de código. |
 | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | LLM compatível com OpenAI (padrão Cerebras `gpt-oss-120b`). Vazio = parser de regras. |
 | `PUBLIC_BASE_URL` | URL pública (links da loja e registro do webhook). |
 
@@ -167,7 +173,7 @@ A demo roda no **Railway** (serviço Next.js + Postgres com volume). `railway.js
 ## Próximos passos
 
 - Canal WhatsApp de verdade (WhatsApp Business API) e entrada por **áudio** (transcrição).
-- Subcontas e **split** da AbacatePay para associações/feiras com várias vendedoras.
+- Subcontas e **split** na Maria Pay para associações/feiras com várias vendedoras.
 - Estoque, agenda de encomendas e lembrete de cobrança.
 - Fotos de produto geradas a partir da descrição.
 
