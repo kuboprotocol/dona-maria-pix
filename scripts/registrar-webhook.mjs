@@ -38,7 +38,7 @@ const res = await fetch(`${api}/v2/webhooks/create`, {
     name: "Dona Maria Pix",
     endpoint,
     secret,
-    events: ["transparent.completed", "transparent.refunded", "charge.paid", "charge.refunded"],
+    events: ["transparent.completed", "transparent.refunded"], // o boleto pago também chega como transparent.completed
   }),
 });
 const json = await res.json().catch(() => ({}));

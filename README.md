@@ -83,7 +83,7 @@ Rotas usadas (padrão de mercado `/v2`, checkout transparente):
 | Conferir status (plano B se o webhook atrasar) | `GET /v2/transparents/get?id=...` |
 | Simular pagamento com chave de teste | Pix: `POST /v2/transparents/simulate-payment?id=...` · boleto: `POST /v1/boletos/:id/simulate-payment` (disparam o webhook) |
 | Registrar webhook | `POST /v2/webhooks/create` (`npm run mariapay:webhook`; a Maria Pay aceita vários webhooks por loja) |
-| Receber pagamento | Webhook `transparent.completed` / `transparent.refunded` (e `charge.paid` / `charge.refunded`) em `POST /api/webhooks/mariapay` |
+| Receber pagamento | Webhook `transparent.completed` / `transparent.refunded` em `POST /api/webhooks/mariapay` (Pix e boleto; o handler também entende `charge.paid` da URL v1) |
 
 Segurança do webhook, seguindo a seção "Segurança dos webhooks" da documentação da Maria Pay:
 - confere o **secret** (`X-Webhook-Secret` ou `?webhookSecret=`) em **tempo constante** → prova a origem;
