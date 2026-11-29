@@ -8,7 +8,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 
 beforeAll(() => {
   delete process.env.DATABASE_URL;
-  delete process.env.ABACATEPAY_API_KEY; // modo simulado
+  delete process.env.MARIAPAY_API_KEY; // modo simulado
   delete process.env.LLM_API_KEY; // agente por regras
 });
 
@@ -59,11 +59,11 @@ describe("fluxo completo da Dona Maria", () => {
     // Evento repetido não paga duas vezes
     const again = await pay.applyTransparentEvent(
       { id: "log_dup", event: "transparent.completed", data: { transparent: { id: withPix.providerChargeId!, amount: 2400, status: "PAID" } } },
-      "abacatepay",
+      "mariapay",
     );
     const dup = await pay.applyTransparentEvent(
       { id: "log_dup", event: "transparent.completed", data: { transparent: { id: withPix.providerChargeId!, amount: 2400, status: "PAID" } } },
-      "abacatepay",
+      "mariapay",
     );
     expect(again.handled).toBe(false); // já estava pago
     expect(dup).toMatchObject({ handled: false, reason: "evento repetido" });
@@ -90,7 +90,7 @@ describe("fluxo completo da Dona Maria", () => {
     );
     const r = await pay.applyTransparentEvent(
       { id: "log_valor", event: "transparent.completed", data: { transparent: { id: o.providerChargeId!, amount: 1, status: "PAID" } } },
-      "abacatepay",
+      "mariapay",
     );
     expect(r).toMatchObject({ handled: false, reason: "valor diferente do pedido" });
     expect((await repo.getOrder(o.id))?.status).toBe("PENDING");
