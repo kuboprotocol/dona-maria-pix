@@ -16,6 +16,20 @@
 - **Novidades por e-mail (e-mail marketing)**: só para quem aceitou receber, com o link "Não quero mais receber"
   em todo e-mail (LGPD).
 
+## Quanto dá para mandar
+
+| | Grátis | Pro |
+|---|---|---|
+| E-mails + SMS por dia | 100 | 1.000 |
+| E-mails + SMS por mês | 1.500 | 15.000 |
+| Apoio da equipe Vertal | sim | na frente da fila |
+| Preço | R$ 0 | R$ 99 por mês |
+
+Toda loja já começa no Grátis, sem configurar nada. Perto do fim (80%) e no limite, a Dona Maria oferece o Pro na
+conversa com um toque; o pagamento é da **Vertal Solutions** (cartão, pela Stripe). Pagou, o Pro liga na hora.
+Pagamento falhou: o Pro continua 3 dias e depois a loja volta ao Grátis, sem perder nada.
+Estado em 2026-12-02: **modo de teste**, nada cobrado.
+
 ## Regras
 
 - Nada sai para cliente sem a dona ver e tocar em "Sim, mandar".
