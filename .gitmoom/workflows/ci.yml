@@ -1,0 +1,24 @@
+# CI da Dona Maria Pix no GitMoon Action, sem GitHub Actions.
+# Equivale ao .github/workflows/ci.yml: a cada push na main (que chega pelo espelho do GitHub), nos PRs abertos
+# no GitMoon e pelo painel.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    name: Typecheck, testes e build
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Testes
+        run: npm test
+      - name: Build
+        run: npm run build
